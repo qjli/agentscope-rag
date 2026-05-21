@@ -1,0 +1,60 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: simple-faq-rag
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+# ---------------------------------------------------------------------------
+# SimpleKnowledge + InMemoryStore FAQ
+# ---------------------------------------------------------------------------
+agentscope:
+  rag:
+    simple:
+      enabled: true
+      embedding:
+        api-key: ${DASHSCOPE_API_KEY:sk-your-dashscope-api-key}
+        model-name: ${DASHSCOPE_EMBEDDING_MODEL:text-embedding-v3}
+        dimensions: 1024
+      reader:
+        chunk-size: 1024
+        split-strategy: PARAGRAPH
+        chunk-overlap: 0
+      retrieve:
+        limit: 5
+        score-threshold: 0.35
+      faq:
+        bootstrap-on-startup: true
+        data-location: classpath:faq/faq-items.json
+        reload-enabled: true
+
+  agent:
+    enabled: true
+    dashscope-api-key: ${DASHSCOPE_API_KEY:sk-your-dashscope-api-key}
+    model-name: ${DASHSCOPE_MODEL_NAME:qwen-plus}
+    rag-mode: ${AGENT_RAG_MODE:GENERIC}
+    retrieve:
+      limit: 3
+      score-threshold: 0.35
+    system-prompt: |
+      你是企业 FAQ 助手。请严格依据检索到的知识库内容回答；
+      若知识库无相关内容，请明确告知用户并建议联系人工客服，不要编造。
+
+logging:
+  level:
+    io.agentscope.rag.simplefaq: DEBUG
